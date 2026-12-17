@@ -8,16 +8,21 @@ node_modules/
 dist/
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 .venv/
 venv/
 *.egg-info/
 
-# DB
+# DB & logs & runtime uploads
 *.db
-*.sqlite3
+*.db-shm
+*.db-wal
+*.sqlite*
+*.log
+blog_backend/media/
+blog_backend/uploads/
+build/

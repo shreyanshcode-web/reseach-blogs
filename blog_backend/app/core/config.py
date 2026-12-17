@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     TIMELINE_CELEBRITY_THRESHOLD: int = 1000
     CLERK_ISSUER: str = ""
     CLERK_JWKS_URL: str = ""
+    FRONTEND_URL: str = ""
+    ALLOWED_ORIGINS: str = ""
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

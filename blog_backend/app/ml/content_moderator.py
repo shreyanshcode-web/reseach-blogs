@@ -10,15 +10,11 @@ import pickle
 import re
 from dataclasses import dataclass
 
-import google.generativeai as genai
 from scipy.sparse import hstack
 
 from app.core.config import get_settings
 
 settings = get_settings()
-
-if settings.GEMINI_API_KEY:
-    genai.configure(api_key=settings.GEMINI_API_KEY)
 
 # Paths to trained model artifacts
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "models")
@@ -104,6 +100,9 @@ class ContentModerator:
 
         # Initialize Gemini as secondary layer
         if settings.GEMINI_API_KEY:
+            import google.generativeai as genai
+
+            genai.configure(api_key=settings.GEMINI_API_KEY)
             self.gemini_model = genai.GenerativeModel("gemini-1.5-flash")
             print("✅ Gemini API initialized as secondary moderation layer")
 

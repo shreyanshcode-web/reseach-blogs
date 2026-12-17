@@ -3,7 +3,6 @@ import logging
 from typing import Tuple
 
 from PIL import Image, ImageFilter
-from transformers import pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -19,10 +18,16 @@ class ImageModerator:
     def load_model(self):
         """Lazy load the model to save memory until first use."""
         if self.classifier is None:
+            try:
+                from transformers import pipeline
+            except ImportError as exc:
+                logger.warning("transformers not installed; image moderation skipped: %s", exc)
+                return False
             logger.info("Loading NSFW image classification model...")
             # Using a well-known lightweight NSFW detector model
             self.classifier = pipeline("image-classification", model="Falconsai/nsfw_image_detection")
             logger.info("NSFW model loaded successfully.")
+        return True
 
     def process_image(self, image_bytes: bytes) -> Tuple[bytes, bool, float]:
         """
@@ -34,7 +39,8 @@ class ImageModerator:
             - bool: True if the image was flagged as NSFW
             - float: Confidence score of the NSFW classification (0 to 1)
         """
-        self.load_model()
+        if not self.load_model():
+            return image_bytes, False, 0.0
         
         try:
             image = Image.open(io.BytesIO(image_bytes)).convert("RGB")

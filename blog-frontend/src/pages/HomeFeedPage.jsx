@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { apiRequest } from "../lib/api";
+import { API_BASE, apiRequest } from "../lib/api";
 import { getValidAuthToken } from "../lib/auth";
 import { normalizePosts } from "../lib/posts";
 
@@ -74,9 +74,7 @@ export default function HomeFeedPage() {
     loadTimeline();
 
     const token = getValidAuthToken();
-    const apiBase = import.meta.env.VITE_API_URL 
-      ? import.meta.env.VITE_API_URL.replace(/^http/, "ws")
-      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+    const apiBase = API_BASE.replace(/^http/, "ws");
     
     const socket = new WebSocket(`${apiBase}/ws/timeline${token ? `?token=${encodeURIComponent(token)}` : ""}`);
     socket.onmessage = (event) => {

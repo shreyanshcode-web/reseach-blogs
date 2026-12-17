@@ -85,12 +85,17 @@ class TimelineEventBus:
             return
 
         try:
-            redis_client = Redis.from_url(settings.REDIS_URL, decode_responses=True)
+            redis_client = Redis.from_url(
+                settings.REDIS_URL,
+                decode_responses=True,
+                socket_connect_timeout=0.5,
+                socket_timeout=0.5,
+            )
             await redis_client.ping()
             self.redis = redis_client
             timeline_service.attach_redis(redis_client)
         except Exception:
-            logger.exception("Redis unavailable, timeline cache disabled")
+            logger.warning("Redis unavailable, timeline cache disabled")
             self.redis = None
             timeline_service.attach_redis(None)
 

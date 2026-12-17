@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +20,25 @@ from app.services.media_storage import ensure_media_dirs
 from app.services.timeline_events import timeline_event_bus
 from app.services.timeline_service import timeline_service
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
+
+
+def _configured_cors_origins() -> list[str]:
+    origins = {
+        "http://localhost:3000",
+        "http://localhost:4173",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:4173",
+        "http://127.0.0.1:5173",
+    }
+    for raw in (settings.ALLOWED_ORIGINS, settings.FRONTEND_URL):
+        for item in (raw or "").split(","):
+            cleaned = item.strip().rstrip("/")
+            if cleaned:
+                origins.add(cleaned)
+    return sorted(origins)
 
 
 def create_app(
@@ -41,7 +60,10 @@ def create_app(
 
         if init_ml:
             await init_ml_db()
-            moderator.load_or_train()
+            try:
+                moderator.load_or_train()
+            except Exception as exc:
+                logger.warning("Skipping local ML model preload: %s", exc)
 
         if init_timeline:
             await timeline_event_bus.start()
@@ -68,7 +90,8 @@ def create_app(
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"https?://.*",
+        allow_origins=_configured_cors_origins(),
+        allow_origin_regex=r"^https://([a-zA-Z0-9-]+\.)*vercel\.app$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -83,6 +106,18 @@ def create_app(
             "service": title_suffix.lower().replace(" ", "-"),
             "message": f"Welcome to {settings.APP_NAME} - {title_suffix}",
             "docs": "/docs",
+            "health": "/health",
+        }
+
+    @app.get("/health", tags=["Health"])
+    @app.get("/api/health", tags=["Health"])
+    async def health():
+        return {
+            "status": "ok",
+            "service": "reseach-blogs-api",
+            "app": settings.APP_NAME,
+            "timeline_cache": "redis" if timeline_event_bus.redis is not None else "disabled",
+            "timeline_events": "kafka" if timeline_event_bus.producer is not None else "direct",
         }
 
     return app

@@ -1,3 +1,5 @@
+import os
+
 from app.api.admin_routes import router as admin_router
 from app.api.analytics_routes import router as analytics_router
 from app.api.follow_routes import router as follow_router
@@ -28,3 +30,9 @@ app = create_app(
     init_timeline=True,
     init_media=True,
 )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))

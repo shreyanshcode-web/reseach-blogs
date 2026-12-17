@@ -1,4 +1,23 @@
-export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8001";
+const PROD_API_URL = "https://reseach-blogs-api.onrender.com";
+const LOCAL_API_URL = "http://localhost:8001";
+
+function resolveApiBase() {
+  const configured = import.meta.env.VITE_API_URL;
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+  if (typeof window !== "undefined") {
+    const runtimeOverride = window.localStorage.getItem("research_blogs_api_url");
+    if (runtimeOverride) {
+      return runtimeOverride.replace(/\/$/, "");
+    }
+    const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    return isLocal ? LOCAL_API_URL : PROD_API_URL;
+  }
+  return PROD_API_URL;
+}
+
+export const API_BASE = resolveApiBase();
 
 const TOKEN_KEYS = ["access_token", "token", "authToken", "blog_token", "jwt"];
 
